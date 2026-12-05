@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catioros · Proposta visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Tokens propostos, já com o nome das variáveis do ui-sdk */
+  .app {
+    --paper: #FBF8F1; --surface: #FFFFFF; --ink: #1E2A23; --ink-2: #55635A; --line: #E6E1D4; --line-strong: #8E9A8F;
+    --forest: #2E5C45; --forest-ink: #FFFFFF; --forest-soft: #E4EEE6;
+    --clay: #B4532F; --clay-soft: #F8E6DC;
+    --amber: #8A5A00; --amber-soft: #FBEFD4;
+    --sage: #2F6B47; --sage-soft: #E3F0E6;
+    --ui-radius: 10px;
+    font-family: Figtree, system-ui, sans-serif; color: var(--ink); background: var(--paper);
+    border-radius: 14px; border: 1px solid var(--line); overflow: hidden; font-size: 14px; line-height: 1.45;
+  }
+  .app * { box-sizing: border-box; }
+  .serif { font-family: Fraunces, Georgia, serif; font-weight: 650; letter-spacing: -0.01em; }
+
+  .board { display: grid; gap: 28px; }
+  .board h2.sec { font: 600 13px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground, #888); margin: 8px 0 -14px; }
+  .board p.note { margin: -14px 0 0; color: var(--muted-foreground, #888); font-size: 13px; }
+
+  /* Tokens */
+  .tokens { padding: 18px; display: grid; gap: 16px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+  .sw { border-radius: 10px; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
+  .sw i { display: block; height: 46px; }
+  .sw div { padding: 7px 9px; font-size: 11.5px; } .sw b { display: block; font-size: 12px; }
+  .type { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .type > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .type small { color: var(--ink-2); font-size: 11.5px; display: block; margin-bottom: 4px; }
+
+  /* Shell */
+  .topbar { display: flex; align-items: center; gap: 18px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 19px; }
+  .logo svg { width: 26px; height: 26px; }
+  .nav { display: flex; gap: 2px; flex: 1; }
+  .nav a { padding: 7px 11px; border-radius: 8px; color: var(--ink-2); font-weight: 600; text-decoration: none; display: flex; gap: 6px; align-items: center; }
+  .nav a.on { background: var(--forest-soft); color: var(--forest); }
+  .count { background: var(--clay); color: #fff; border-radius: 99px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #D9CFB8; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #4A3F28; }
+  .page { padding: 22px 20px 24px; }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 28px; line-height: 1.1; }
+  .head p { margin: 4px 0 0; color: var(--ink-2); }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: var(--ui-radius); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 600 13px Figtree, sans-serif; white-space: nowrap; }
+  .btn.primary { background: var(--forest); border-color: var(--forest); color: var(--forest-ink); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+  .btn.danger { color: var(--clay); border-color: #D9A58F; }
+  .btn svg { width: 15px; height: 15px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .stat small { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+  .stat b { display: block; font: 650 26px/1.15 Fraunces, serif; margin-top: 2px; }
+  .stat.alert { border-color: #E7B9A4; background: var(--clay-soft); } .stat.alert b { color: var(--clay); }
+  .stat.warn b { color: var(--amber); }
+
+  .toolbar { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; background: #EFEADD; border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg span { padding: 5px 11px; border-radius: 8px; font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+  .seg span.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(30,42,35,.15); }
+  .search { height: 34px; border: 1px solid var(--line-strong); border-radius: var(--ui-radius); background: var(--surface); padding: 0 10px; display: flex; align-items: center; gap: 6px; color: var(--ink-2); width: 200px; font-size: 13px; }
+
+  .group { margin-top: 14px; }
+  .group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-2); margin: 0 0 7px; display: flex; gap: 8px; align-items: center; }
+  .group h3 .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 40px 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row.sel { background: #F6F3EA; }
+  .pet { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font: 650 16px Fraunces, serif; color: #fff; }
+  .row b { font-weight: 700; } .row .meta { color: var(--ink-2); font-size: 12.5px; }
+  .due { font-size: 12.5px; font-weight: 600; text-align: right; color: var(--ink-2); }
+  .due.late { color: var(--clay); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 3px 9px; font-size: 12px; font-weight: 700; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.pending { background: #EEECE4; color: #4F5A52; }
+  .chip.late { background: var(--clay-soft); color: var(--clay); }
+  .chip.torev { background: var(--amber-soft); color: var(--amber); }
+  .chip.ok { background: var(--sage-soft); color: var(--sage); }
+  .kind { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; color: var(--ink-2); }
+  .kind svg { width: 13px; height: 13px; }
+
+  /* Revisão */
+  .review { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0; min-height: 420px; }
+  .viewer { background: #2A2F2B; padding: 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; color: #E9E6DE; }
+  .viewer .photo { border-radius: 10px; background: linear-gradient(160deg,#C9A27A,#8B6A4B 55%,#5B4A3A); position: relative; overflow: hidden; min-height: 260px; }
+  .viewer .photo svg { position: absolute; inset: 0; margin: auto; width: 55%; opacity: .9; }
+  .thumbs { display: flex; gap: 6px; } .thumbs i { width: 46px; height: 46px; border-radius: 7px; background: linear-gradient(160deg,#C9A27A,#6B5440); opacity: .55; }
+  .thumbs i.on { opacity: 1; outline: 2px solid #fff; outline-offset: 1px; }
+  .thumbs i.pdf { background: #E9E6DE; display: grid; place-items: center; color: #555; font-size: 10px; font-weight: 800; font-style: normal; }
+  .panel { padding: 18px; display: grid; gap: 14px; align-content: start; background: var(--surface); }
+  .panel h2 { margin: 0; font-size: 22px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 13px; } .kv dt { color: var(--ink-2); } .kv dd { margin: 0; font-weight: 600; }
+  .field { display: grid; gap: 5px; } .field label { font-weight: 600; font-size: 12.5px; }
+  .textarea { border: 1px solid var(--line-strong); border-radius: var(--ui-radius); min-height: 70px; padding: 8px 10px; color: var(--ink-2); font-size: 13px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; } .quick span { border: 1px dashed var(--line-strong); border-radius: 99px; padding: 3px 9px; font-size: 12px; color: var(--ink-2); }
+  .decide { display: flex; gap: 8px; } .decide .btn { flex: 1; justify-content: center; height: 38px; }
+  .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .timeline li { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; font-size: 12.5px; padding-bottom: 10px; position: relative; }
+  .timeline li::before { content: ""; position: absolute; left: 7px; top: 14px; bottom: 0; width: 2px; background: var(--line); }
+  .timeline li:last-child::before { display: none; }
+  .timeline i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); margin-top: 1px; z-index: 1; }
+  .timeline i.ok { background: var(--sage); border-color: var(--sage); } .timeline i.now { border-color: var(--amber); background: var(--amber-soft); }
+
+  /* Portal do adotante */
+  .phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; justify-items: center; }
+  .phone { width: 320px; border-radius: 34px; border: 8px solid #1E2420; overflow: hidden; background: var(--paper); }
+  .phone .bar { height: 26px; display: flex; justify-content: center; align-items: center; background: var(--paper); } .phone .bar i { width: 80px; height: 18px; border-radius: 99px; background: #1E2420; }
+  .portal { padding: 8px 18px 22px; display: grid; gap: 14px; }
+  .hero { background: var(--forest); color: #fff; border-radius: 18px; padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+  .hero h1 { margin: 0; font-size: 22px; line-height: 1.15; } .hero p { margin: 4px 0 0; font-size: 13px; opacity: .88; }
+  .ring { width: 64px; height: 64px; }
+  .task { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+  .task.next { border: 2px solid var(--forest); }
+  .task header { display: flex; justify-content: space-between; align-items: start; gap: 8px; } .task h2 { margin: 0; font-size: 16px; font-family: Figtree; font-weight: 700; } .task header p { margin: 2px 0 0; color: var(--ink-2); font-size: 12.5px; }
+  .drop { border: 2px dashed #9DB5A5; border-radius: 12px; background: var(--forest-soft); padding: 16px; text-align: center; color: var(--forest); font-weight: 600; display: grid; gap: 4px; justify-items: center; }
+  .drop svg { width: 28px; height: 28px; } .drop small { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+  .big { height: 46px; border-radius: 12px; width: 100%; justify-content: center; font-size: 15px; }
+  .mini { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+  .notice { background: var(--clay-soft); color: #7A3519; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; }
+  .success { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 18px 6px 4px; }
+  .success .check { width: 64px; height: 64px; border-radius: 50%; background: var(--sage-soft); display: grid; place-items: center; color: var(--sage); }
+  .success h1 { margin: 0; font-size: 22px; } .success p { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+
+  /* Princípios / plano */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; background: var(--card); }
+  .card b { display: block; margin-bottom: 4px; } .card p { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+  table.map { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.map th, table.map td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.map th { color: var(--muted-foreground); font-weight: 600; font-size: 12px; }
+  table.map code { font-family: var(--font-mono); font-size: 12px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="paw" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="6" cy="10" rx="2.2" ry="2.8"/><ellipse cx="10" cy="6" rx="2.2" ry="2.8"/><ellipse cx="14.5" cy="6" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="10" rx="2.2" ry="2.8"/><path d="M12.2 11.5c-3 0-6.2 4.3-6.2 6.4 0 1.7 1.4 2.4 3 2.1 1.3-.2 2.1-.7 3.2-.7s1.9.5 3.2.7c1.6.3 3-.4 3-2.1 0-2.1-3.2-6.4-6.2-6.4z"/></g></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="syr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M17 3l4 4M19 5l-9 9M14 6l4 4M6 14l4 4M8 16l-5 5M12 8l-6 6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="wa" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/></symbol>
+</svg>
+
+<div class="board">
+
+  <h2 class="sec">1 · Direção</h2>
+  <div class="cards">
+    <div class="card"><b>Triagem antes de tabela</b><p>A home responde “o que eu preciso fazer hoje?”: atrasadas, para revisar, próximos 7 dias — nessa ordem.</p></div>
+    <div class="card"><b>Calor de ONG, rigor de ferramenta</b><p>Papel creme e serifa Fraunces nos títulos; Figtree, grade e estados de alto contraste no resto.</p></div>
+    <div class="card"><b>O cão é o protagonista</b><p>Cada linha começa pelo cão (monograma colorido, depois foto aprovada). O adotante é contexto.</p></div>
+    <div class="card"><b>Portal = uma tarefa por vez</b><p>Para o adotante, mobile e WhatsApp-first: próximo envio em destaque, câmera direto, confirmação calorosa.</p></div>
+  </div>
+
+  <h2 class="sec">2 · Tokens</h2>
+  <div class="app tokens">
+    <div class="swatches">
+      <div class="sw"><i style="background:#FBF8F1"></i><div><b>Papel</b>#FBF8F1 · background</div></div>
+      <div class="sw"><i style="background:#1E2A23"></i><div><b>Tinta</b>#1E2A23 · foreground</div></div>
+      <div class="sw"><i style="background:#2E5C45"></i><div><b>Floresta</b>#2E5C45 · primary</div></div>
+      <div class="sw"><i style="background:#B4532F"></i><div><b>Argila</b>#B4532F · atrasada</div></div>
+      <div class="sw"><i style="background:#8A5A00"></i><div><b>Âmbar</b>#8A5A00 · revisar</div></div>
+      <div class="sw"><i style="background:#2F6B47"></i><div><b>Sálvia</b>#2F6B47 · aprovada</div></div>
+      <div class="sw"><i style="background:#8E9A8F"></i><div><b>Borda forte</b>#8E9A8F · input (3:1)</div></div>
+    </div>
+    <div class="type">
+      <div><small>Display · Fraunces 650</small><span class="serif" style="font-size:26px">Pendências da semana</span></div>
+      <div><small>Texto · Figtree 400/600/700</small><span style="font-size:15px">Foto de 4 semanas · vence em <b>3 dias</b></span></div>
+    </div>
+  </div>
+
+  <h2 class="sec">3 · Pendências (home da equipe)</h2>
+  <div class="app">
+    <div class="topbar">
+      <div class="logo serif"><svg style="color:var(--forest)"><use href="#paw"/></svg>catioros</div>
+      <nav class="nav">
+        <a class="on">Pendências <span class="count">5</span></a><a>Agenda</a><a>Adoções</a><a>Equipe</a>
+      </nav>
+      <div class="avatar">AL</div>
+    </div>
+    <div class="page">
+      <div class="head">
+        <div><h1 class="serif">Bom dia, Ana</h1><p>5 envios precisam da sua atenção hoje.</p></div>
+        <span class="btn primary"><svg><use href="#plus"/></svg>Nova adoção</span>
+      </div>
+      <div class="stats">
+        <div class="stat alert"><small>Atrasadas</small><b>2</b></div>
+        <div class="stat warn"><small>Para revisar</small><b>3</b></div>
+        <div class="stat"><small>Vencem em 7 dias</small><b>6</b></div>
+        <div class="stat"><small>Adoções ativas</small><b>24</b></div>
+      </div>
+      <div class="toolbar">
+        <div class="seg"><span class="on">Precisa de ação</span><span>Aguardando</span><span>Aprovadas</span><span>Todas</span></div>
+        <div class="search">⌕ Buscar cão ou adotante</div>
+      </div>
+
+      <div class="group">
+        <h3><span class="dot" style="background:var(--amber)"></span>Para revisar · 3</h3>
+        <div class="list">
+          <div class="row sel"><div class="pet" style="background:#B7834F">P</div><div><b>Pipoca</b> <span class="meta">· Marina Souza</span><div class="kind"><svg><use href="#cam"/></svg>Foto de 8 semanas</div></div><span class="chip torev">Para revisar</span><span class="btn">Revisar</span></div>
+          <div class="row"><div class="pet" style="background:#5E7F6A">T</div><div><b>Thor</b> <span class="meta">· Rafael Lima</span><div class="kind"><svg><use href="#syr"/></svg>V10 · 2ª dose</div></div><span class="chip torev">Para revisar</span><span class="btn">Revisar</span></div>
+          <div class="row"><div class="pet" style="background:#8B6FA8">M</div><div><b>Mel</b> <span class="meta">· Júlia Prado</span><div class="kind"><svg><use href="#cam"/></svg>Foto de 4 semanas</div></div><span class="chip torev">Para revisar</span><span class="btn">Revisar</span></div>
+        </div>
+      </div>
+      <div class="group">
+        <h3><span class="dot" style="background:var(--clay)"></span>Atrasadas · 2</h3>
+        <div class="list">
+          <div class="row"><div class="pet" style="background:#6B7C8F">B</div><div><b>Bolinha</b> <span class="meta">· Carlos Dias</span><div class="kind"><svg><use href="#syr"/></svg>Antirrábica</div></div><div class="due late">venceu há 6 dias</div><span class="btn"><svg><use href="#wa"/></svg>Lembrar</span></div>
+          <div class="row"><div class="pet" style="background:#A7664B">F</div><div><b>Fumaça</b> <span class="meta">· Beatriz Rocha</span><div class="kind"><svg><use href="#cam"/></svg>Foto de 12 semanas</div></div><div class="due late">venceu há 2 dias</div><span class="btn"><svg><use href="#wa"/></svg>Lembrar</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Grupos por urgência substituem o select de situação; “Lembrar” abre o WhatsApp com a mensagem pronta e o link do portal.</p>
+
+  <h2 class="sec">4 · Revisão de evidência</h2>
+  <div class="app">
+    <div class="review">
+      <div class="viewer">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px"><span>foto-pipoca-8sem.jpg · enviada ontem, 19:42</span><span>1 de 2</span></div>
+        <div class="photo"><svg viewBox="0 0 24 24" style="color:rgba(255,255,255,.35)"><use href="#paw"/></svg></div>
+        <div class="thumbs"><i class="on"></i><i></i><i class="pdf">PDF</i></div>
+      </div>
+      <div class="panel">
+        <div><span class="chip torev">Para revisar</span><h2 class="serif" style="margin-top:8px">Pipoca · Foto de 8 semanas</h2></div>
+        <dl class="kv"><dt>Adotante</dt><dd>Adotante de exemplo · +55 11 9XXXX-XXXX</dd><dt>Prazo</dt><dd>02/12 · enviado no prazo</dd><dt>Termo</dt><dd>Termo piloto v1</dd></dl>
+        <div class="field"><label>Motivo, se pedir reenvio</label><div class="textarea">Ex.: a foto está escura, envie outra com luz natural.</div>
+          <div class="quick"><span>Foto escura</span><span>Cão não aparece</span><span>Comprovante ilegível</span></div></div>
+        <div class="decide"><span class="btn danger">Pedir reenvio</span><span class="btn primary"><svg><use href="#ok"/></svg>Aprovar</span></div>
+        <div>
+          <div style="font-weight:700;font-size:12.5px;margin-bottom:8px">Acompanhamento da Pipoca</div>
+          <ul class="timeline">
+            <li><i class="ok"></i><span>Foto de 4 semanas</span><span class="meta">aprovada</span></li>
+            <li><i class="ok"></i><span>V10 · 1ª dose</span><span class="meta">aprovada</span></li>
+            <li><i class="now"></i><span><b>Foto de 8 semanas</b></span><span class="meta">agora</span></li>
+            <li><i></i><span>Foto de 12 semanas</span><span class="meta">30/12</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Visualizador escuro para a foto “saltar”; decisão sempre à direita, motivos rápidos viram texto editável. Atalhos: A aprova, R pede reenvio, J/K navega a fila.</p>
+
+  <h2 class="sec">5 · Portal do adotante (mobile)</h2>
+  <div class="phones">
+    <div class="phone app" style="border-radius:34px">
+      <div class="bar"><i></i></div>
+      <div class="portal">
+        <div class="logo serif" style="font-size:16px"><svg style="color:var(--forest);width:20px;height:20px"><use href="#paw"/></svg>catioros</div>
+        <div class="hero">
+          <div><h1 class="serif">Oi, Marina! Como está a Pipoca?</h1><p>2 de 5 envios concluídos</p></div>
+          <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="37.7 94.2" transform="rotate(-90 18 18)"/><text x="18" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="Figtree">40%</text></svg>
+        </div>
+        <div class="task next">
+          <header><div><h2>Foto de 8 semanas</h2><p>Envie até sexta, 12/12</p></div><span class="chip pending">Próximo</span></header>
+          <div class="drop"><svg><use href="#cam"/></svg>Tirar foto ou escolher da galeria<small>JPG, PNG ou WEBP · até 10 MB</small></div>
+          <span class="btn primary big"><svg><use href="#up"/></svg>Enviar para o grupo</span>
+        </div>
+        <div class="mini"><span class="kind"><svg><use href="#syr"/></svg>V10 · 2ª dose</span><span class="meta" style="color:var(--ink-2)">até 20/12</span></div>
+        <div class="mini"><span class="kind"><svg><use href="#cam"/></svg>Foto de 4 semanas</span><span class="chip ok">Aprovada</span></div>
+      </div>
+    </div>
+    <div class="phone app" style="border-radius:34px">
+      <div class="bar"><i></i></div>
+      <div class="portal">
+        <div class="logo serif" style="font-size:16px"><svg style="color:var(--forest);width:20px;height:20px"><use href="#paw"/></svg>catioros</div>
+        <div class="success">
+          <div class="check"><svg style="width:32px;height:32px"><use href="#ok"/></svg></div>
+          <h1 class="serif">Recebemos, obrigado!</h1>
+          <p>A equipe vai olhar a foto da Pipoca em breve. Avisamos pelo WhatsApp se precisar de outra.</p>
+        </div>
+        <div class="notice"><b>Reenvio pedido · V10 2ª dose</b><br>O comprovante ficou ilegível. Pode enviar outra foto com a carteirinha aberta?</div>
+        <span class="btn primary big"><svg><use href="#cam"/></svg>Enviar novo comprovante</span>
+        <div class="mini"><span class="kind"><svg><use href="#cam"/></svg>Foto de 12 semanas</span><span class="meta" style="color:var(--ink-2)">a partir de 30/12</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec">6 · Como implementar com ui-sdk</h2>
+  <table class="map">
+    <tr><th>Peça</th><th>Componente</th><th>Observação</th></tr>
+    <tr><td>Tema</td><td><code>--ui-*</code> em <code>:root</code></td><td>primary = floresta, input = #8E9A8F (3:1), radius 10px; tokens de status próprios</td></tr>
+    <tr><td>Filtro da home</td><td><code>ToggleGroup</code> / <code>Tabs</code></td><td>substitui o <code>&lt;select&gt;</code> de situação</td></tr>
+    <tr><td>Revisão</td><td><code>Dialog</code> (painel lateral) ou rota</td><td>fila navegável sem perder a lista</td></tr>
+    <tr><td>Nova adoção</td><td><code>Dialog</code> + <code>Select</code> + <code>DatePicker</code></td><td>adotante via <code>Combobox</code> com busca</td></tr>
+    <tr><td>Upload</td><td><code>FileInput</code></td><td><code>capture="environment"</code> no celular, pré-visualização antes de enviar</td></tr>
+    <tr><td>Feedback</td><td><code>Toast</code></td><td>“Link copiado”, “Aprovado”, erros de rede</td></tr>
+    <tr><td>Progresso</td><td><code>Progress</code></td><td>anel do portal e barra por adoção</td></tr>
+  </table>
+</div>
+</body>
+</html>
