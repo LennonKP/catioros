@@ -10,3 +10,9 @@
 *service-account*.json
 *service_account*.json
 application_default_credentials.json
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json

@@ -1,0 +1,159 @@
+name: Deploy produção
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      GCP_DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+      GCP_RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
+      GCP_MIGRATOR_SA: ${{ vars.GCP_MIGRATOR_SA }}
+      APP_URL: ${{ vars.APP_URL }}
+      STORAGE_BUCKET: ${{ vars.STORAGE_BUCKET }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_IN_AUTOMATION: "1"
+      BOOTSTRAP_ADMIN_EMAIL: ${{ vars.BOOTSTRAP_ADMIN_EMAIL }}
+      NEON_DIRECT_SECRET_REF: ${{ vars.NEON_DIRECT_SECRET_REF }}
+      NEON_POOLED_SECRET_REF: ${{ vars.NEON_POOLED_SECRET_REF }}
+      GOOGLE_CLIENT_ID_SECRET_REF: ${{ vars.GOOGLE_CLIENT_ID_SECRET_REF }}
+      GOOGLE_CLIENT_SECRET_REF: ${{ vars.GOOGLE_CLIENT_SECRET_REF }}
+      CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
+    steps:
+      - name: Validar configuração do ambiente
+        run: |
+          for name in GCP_PROJECT_ID GCP_REGION GCP_WIF_PROVIDER GCP_DEPLOYER_SA GCP_RUNTIME_SA \
+            GCP_MIGRATOR_SA APP_URL STORAGE_BUCKET BOOTSTRAP_ADMIN_EMAIL TF_STATE_BUCKET; do
+            if [[ -z "${!name}" ]]; then
+              printf '::error::Variável %s ausente no ambiente production\n' "$name"
+              exit 1
+            fi
+          done
+          echo "::add-mask::$BOOTSTRAP_ADMIN_EMAIL"
+          for name in NEON_DIRECT_SECRET_REF NEON_POOLED_SECRET_REF GOOGLE_CLIENT_ID_SECRET_REF GOOGLE_CLIENT_SECRET_REF; do
+            if [[ ! "${!name}" =~ ^[A-Za-z0-9_-]+:([0-9]+|latest)$ ]]; then
+              printf '::error::Configure %s como nome:versão no ambiente production\n' "$name"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Publicar imagem e obter digest
+        id: image
+        run: |
+          registry="${GCP_REGION}-docker.pkg.dev"
+          image="$registry/$GCP_PROJECT_ID/catioros/app:$GITHUB_SHA"
+          gcloud auth configure-docker "$registry" --quiet
+          docker build -t "$image" .
+          docker push "$image"
+          digest=$(gcloud artifacts docker images describe "$image" --project="$GCP_PROJECT_ID" \
+            --format='value(image_summary.fully_qualified_digest)')
+          [[ "$digest" =~ @sha256:[0-9a-f]{64}$ ]]
+          printf 'ref=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_wrapper: false
+      - name: Configurar o job de migração
+        working-directory: infra/terraform/migrations
+        env:
+          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+          TF_VAR_region: ${{ vars.GCP_REGION }}
+          TF_VAR_image: ${{ steps.image.outputs.ref }}
+          TF_VAR_migrator_service_account: ${{ vars.GCP_MIGRATOR_SA }}
+          TF_VAR_direct_secret_ref: ${{ vars.NEON_DIRECT_SECRET_REF }}
+        run: |
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="prefix=catioros/migrations"
+          terraform plan -input=false -out=release.tfplan
+          terraform show -json release.tfplan | jq -e 'all(.resource_changes[]?; (.change.actions | index("delete")) == null)' >/dev/null
+          terraform apply -input=false release.tfplan
+      - name: Migrar PostgreSQL pela conexão direta
+        run: |
+          gcloud run jobs execute catioros-migrate --wait \
+            --project="$GCP_PROJECT_ID" --region="$GCP_REGION" --quiet
+      - name: Criar revisão candidata
+        id: candidate
+        working-directory: infra/terraform
+        env:
+          TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+          TF_VAR_region: ${{ vars.GCP_REGION }}
+          TF_VAR_image: ${{ steps.image.outputs.ref }}
+          TF_VAR_runtime_service_account: ${{ vars.GCP_RUNTIME_SA }}
+          TF_VAR_app_url: ${{ vars.APP_URL }}
+          TF_VAR_storage_bucket: ${{ vars.STORAGE_BUCKET }}
+          TF_VAR_bootstrap_admin_email: ${{ vars.BOOTSTRAP_ADMIN_EMAIL }}
+        run: |
+          services=$(gcloud run services list --project="$GCP_PROJECT_ID" --region="$GCP_REGION" --format=json)
+          export TF_VAR_active_revision
+          TF_VAR_active_revision=$(jq -er '
+            [.[] | select(.metadata.name == "catioros")] |
+            if length == 0 then ""
+            else [.[0].status.traffic[]? | select(.percent > 0)] |
+              if length == 0 then ""
+              elif length == 1 and .[0].percent == 100 then .[0].revisionName
+              else error("A produção está com tráfego dividido")
+              end
+            end' <<< "$services")
+          export TF_VAR_secret_refs
+          TF_VAR_secret_refs=$(jq -nc --arg db "$NEON_POOLED_SECRET_REF" --arg id "$GOOGLE_CLIENT_ID_SECRET_REF" \
+            --arg secret "$GOOGLE_CLIENT_SECRET_REF" '{DATABASE_URL: $db, GOOGLE_CLIENT_ID: $id, GOOGLE_CLIENT_SECRET: $secret}')
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="prefix=catioros/runtime"
+          terraform plan -input=false -out=release.tfplan
+          terraform show -json release.tfplan | jq -e 'all(.resource_changes[]?; (.change.actions | index("delete")) == null)' >/dev/null
+          terraform apply -input=false release.tfplan
+          service=$(gcloud run services describe catioros --project="$GCP_PROJECT_ID" --region="$GCP_REGION" --format=json)
+          candidate=$(jq -er '.status.traffic[] | select(.tag == "candidate") | .url' <<< "$service")
+          revision=$(jq -er '.status.traffic[] | select(.tag == "candidate") | .revisionName' <<< "$service")
+          printf 'url=%s\nrevision=%s\n' "$candidate" "$revision" >> "$GITHUB_OUTPUT"
+      - name: Verificar a candidata
+        env:
+          CANDIDATE_URL: ${{ steps.candidate.outputs.url }}
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 10 "$CANDIDATE_URL/healthz"
+          curl --fail --silent --show-error --max-time 10 "$CANDIDATE_URL/api/me" \
+            | jq -e '.signedIn == false and .localLogin == false'
+          status=$(curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' "$CANDIDATE_URL/api/tasks")
+          [[ "$status" == 401 ]]
+      - name: Promover a revisão e verificar a URL pública
+        env:
+          REVISION: ${{ steps.candidate.outputs.revision }}
+        run: |
+          gcloud run services update-traffic catioros --to-revisions="$REVISION=100" --remove-tags=candidate \
+            --project="$GCP_PROJECT_ID" --region="$GCP_REGION" --quiet
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 10 "${APP_URL%/}/healthz"
+          printf 'Deploy Catioros: `%s` (%s)\n' "$REVISION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
