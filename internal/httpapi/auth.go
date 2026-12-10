@@ -18,15 +18,20 @@ const sessionCookie = "catioros_session"
 const flowCookie = "catioros_oauth"
 
 type Auth struct {
-	team     *app.Team
-	oauth    oauth2.Config
-	verifier *oidc.IDTokenVerifier
-	secure   bool
-	devEmail string
+	team             *app.Team
+	oauth            oauth2.Config
+	verifier         *oidc.IDTokenVerifier
+	secure           bool
+	devEmail         string
+	originProtection *http.CrossOriginProtection
 }
 
 func NewAuth(ctx context.Context, team *app.Team, baseURL, clientID, clientSecret, devEmail string) (*Auth, error) {
-	auth := &Auth{team: team, secure: strings.HasPrefix(baseURL, "https://"), devEmail: devEmail}
+	originProtection := http.NewCrossOriginProtection()
+	if err := originProtection.AddTrustedOrigin(baseURL); err != nil {
+		return nil, err
+	}
+	auth := &Auth{team: team, secure: strings.HasPrefix(baseURL, "https://"), devEmail: devEmail, originProtection: originProtection}
 	if devEmail != "" {
 		return auth, nil
 	}

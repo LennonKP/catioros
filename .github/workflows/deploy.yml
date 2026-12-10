@@ -155,5 +155,7 @@ jobs:
         run: |
           gcloud run services update-traffic catioros --to-revisions="$REVISION=100" --remove-tags=candidate \
             --project="$GCP_PROJECT_ID" --region="$GCP_REGION" --quiet
-          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 10 "${APP_URL%/}/healthz"
+          origin=$(gcloud run services describe catioros --project="$GCP_PROJECT_ID" \
+            --region="$GCP_REGION" --format='value(status.url)')
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --max-time 10 "${origin%/}/healthz"
           printf 'Deploy Catioros: `%s` (%s)\n' "$REVISION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
