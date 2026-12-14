@@ -50,7 +50,7 @@ func New(adoptions *app.Adoptions, followUp *app.FollowUp, team *app.Team, auth 
 	mux.HandleFunc("GET /api/portal", s.portal)
 	mux.HandleFunc("POST /api/portal/tasks/{id}/evidence", s.uploadEvidence)
 	mux.HandleFunc("GET /", s.web)
-	protected := http.NewCrossOriginProtection().Handler(mux)
+	protected := auth.originProtection.Handler(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
